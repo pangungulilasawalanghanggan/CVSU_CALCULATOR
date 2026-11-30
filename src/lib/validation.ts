@@ -1,4 +1,7 @@
 export const MAX_SUBJECTS = 100;
+export function isUnitsInput(value: string): boolean {
+    return /^[0-6]$/.test(value);
+}
 export function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -11,7 +14,7 @@ export function isSubject(value: unknown): value is Record<string, unknown> & {
 } {
     return isRecord(value) && typeof value.grade === "number" && Number.isFinite(value.grade)
         && value.grade >= 1 && value.grade <= 5 && typeof value.units === "number"
-        && Number.isFinite(value.units) && value.units > 0 && value.units <= Number.MAX_SAFE_INTEGER;
+        && Number.isFinite(value.units) && value.units >= 0 && value.units <= Number.MAX_SAFE_INTEGER;
 }
 export function isSavedSubjects(value: unknown): value is {
     name: string;

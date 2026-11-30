@@ -24,7 +24,7 @@ Configure private login credentials using `.env.example` and [the login/deployme
 
 The owner-approved portable WinLibs compiler under `tools/mingw32/` is detected automatically on Windows. On other machines, provide g++ on PATH or set `CXX` to a compatible compiler executable. The tools folder is local only and excluded from deployment.
 
-New engines go to `build/grading.exe` on Windows or `build/grading` on Linux. The original `bin/grading.exe` is preserved as an audit asset. The app prefers the new build.
+New engines go to `build/grading.exe` on Windows or `build/grading` on Linux. The bundled `bin/grading.exe` is the Windows fallback. The app prefers the new build.
 
 ```powershell
 .\build\grading.exe grade 70
@@ -48,7 +48,7 @@ npm test
 npm run health
 ```
 
-The tests call the actual C++ engine, check every displayed grade threshold and values immediately below it, and cover authentication and failure paths. The health check also verifies original backups and reviewed source hashes. See [the audit report](Reports/System_Audit/SYSTEM_AUDIT_AND_IMPROVEMENT_REPORT.md) for results and known limitations.
+The tests call the actual C++ engine, check every displayed grade threshold and values immediately below it, and cover authentication and failure paths. The health check also verifies local imports, required assets, and the C++ engine.
 
 ## Deployment
 
@@ -60,6 +60,6 @@ The guide follows the owner's selected thresholds; official institutional policy
 
 ## Production review (2026-11-18)
 
-The approved security upgrade is applied: Next.js 15.5.29 and PostCSS 8.5.33. Current results and exact Vercel steps are in [the production readiness report](Reports/System_Audit/PRODUCTION_READINESS_2026-11-18.md). Runtime dependency audit: zero known vulnerabilities. Development-tooling advisories remain. A successful local build is not a verified Vercel deployment.
+The approved security upgrade is applied: Next.js 15.5.29 and PostCSS 8.5.33. The deployment guide lists the Vercel steps and prerequisites. Runtime dependency audit: zero known vulnerabilities. Development-tooling advisories remain. A successful local build is not a verified Vercel deployment.
 
 The separate sibling folder cvsu-grade-calculator-local-demo is for localhost study only. It uses a one-click sample account, no real Google credentials, and retains C++ calculations. This main app keeps real Google-only CvSU login.

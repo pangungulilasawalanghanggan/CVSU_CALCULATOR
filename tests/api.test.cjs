@@ -21,8 +21,8 @@ test('grade route reports malformed JSON and invalid numeric inputs as 400', asy
     for (const input of ['{', null, [], {}, { percentage: null }, { percentage: '' }, { percentage: true }, { percentage: '90' }, { percentage: -1 }, { percentage: 101 }])
         assert.equal((await grade.POST(req(input))).status, 400);
 });
-test('GWA route rejects invalid shapes, null records, zero/negative units and too many records', async () => {
-    for (const input of ['{', null, [], {}, { subjects: [] }, { subjects: [null] }, { subjects: [{ grade: 2, units: -3 }] }, { subjects: [{ grade: 2, units: 0 }] }, { subjects: [{ grade: '2', units: 3 }] }, { subjects: Array(101).fill({ grade: 2, units: 3 }) }])
+test('GWA route rejects invalid shapes, null records, negative units and too many records', async () => {
+    for (const input of ['{', null, [], {}, { subjects: [] }, { subjects: [null] }, { subjects: [{ grade: 2, units: -3 }] }, { subjects: [{ grade: '2', units: 3 }] }, { subjects: Array(101).fill({ grade: 2, units: 3 }) }])
         assert.equal((await gwa.POST(req(input))).status, 400);
 });
 test('authenticated APIs integrate with the original C++ engine', async () => {
@@ -32,6 +32,12 @@ test('authenticated APIs integrate with the original C++ engine', async () => {
     const b = await gwa.POST(req({ subjects: [{ grade: 1.5, units: 3 }, { grade: 2, units: 3 }, { grade: 1.25, units: 2 }] }));
     assert.equal(b.status, 200);
     assert.deepEqual(await b.json(), { gwa: 1.62, honors: 'Cum Laude', source: 'C++' });
+    const mixed = await gwa.POST(req({ subjects: [{ grade: 1.5, units: 3 }, { grade: 2.5, units: 0 }] }));
+    assert.equal(mixed.status, 200);
+    assert.deepEqual(await mixed.json(), { gwa: 1.5, honors: 'No Latin Honors', source: 'C++' });
+    const noCredits = await gwa.POST(req({ subjects: [{ grade: 1, units: 0 }] }));
+    assert.equal(noCredits.status, 200);
+    assert.deepEqual(await noCredits.json(), { gwa: 0, honors: 'No Latin Honors', source: 'C++' });
 });
 test('missing engine returns safe 503 without leaking filesystem paths', async () => {
     const original = process.cwd();

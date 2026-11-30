@@ -1,7 +1,7 @@
 "use client";
 import { createPortal } from "react-dom";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { isSubject } from "../lib/validation";
+import { isSubject, isUnitsInput } from "../lib/validation";
 export interface SubjectDetails {
     name: string;
     units: number;
@@ -41,7 +41,7 @@ export function SubjectActions({ name, onEdit, onRemove }: {
     }, [open]);
     function choose(action: () => void) { setOpen(false); trigger.current?.focus({ preventScroll: true }); action(); }
     return <>
-    <button ref={trigger} type="button" aria-label={`Actions for ${name}`} title="Edit or remove subject" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined} onClick={() => setOpen(value => !value)} className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-forest-800 transition-colors hover:bg-mint-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-700">
+    <button ref={trigger} type="button" aria-label={`Actions for ${name}`} title="Edit or remove subject" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined} onClick={() => setOpen(value => !value)} className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-forest-800 transition-colors hover:bg-mint-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-700">
       <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15l-1 6Z"/></svg>
     </button>
     {open && createPortal(<div ref={menu} id={menuId} role="menu" aria-label={`Subject actions for ${name}`} style={{ position: "fixed", ...position, zIndex: 60 }} onKeyDown={event => {
@@ -84,8 +84,8 @@ export function SubjectEditor({ subject, onSave, onCancel }: {
     <form onSubmit={event => {
             event.preventDefault();
             const updated = { name: name.trim(), units: Number(units), grade };
-            if (!updated.name || !isSubject(updated)) {
-                setError("Enter a subject name, a valid grade, and positive units.");
+            if (!updated.name || (units !== String(subject.units) && !isUnitsInput(units)) || !isSubject(updated)) {
+                setError("Enter a subject name, a valid grade, and units from 0 to 6.");
                 return;
             }
             dialog.current?.close();
@@ -97,7 +97,14 @@ export function SubjectEditor({ subject, onSave, onCancel }: {
       <label htmlFor={`${fieldId}-name`} className="mb-1 mt-5 block text-sm font-medium">Subject name</label>
       <input id={`${fieldId}-name`} autoFocus required className="input-field" value={name} onChange={event => setName(event.target.value)}/>
       <div className="mt-4 grid grid-cols-2 gap-4">
-        <div><label htmlFor={`${fieldId}-units`} className="mb-1 block text-sm font-medium">Units</label><input id={`${fieldId}-units`} className="input-field" type="number" inputMode="decimal" min="0" step="any" required value={units} onChange={event => setUnits(event.target.value)}/></div>
+        <div>
+          <label htmlFor={`${fieldId}-units`} className="mb-1 block text-sm font-medium">Units</label>
+          <input id={`${fieldId}-units`} className="input-field" type="text" inputMode="numeric" required value={units} onChange={event => {
+              const value = event.target.value;
+              if (value === "" || isUnitsInput(value))
+                  setUnits(value);
+          }}/>
+        </div>
         <div><label htmlFor={`${fieldId}-grade`} className="mb-1 block text-sm font-medium">Final Grade</label><select id={`${fieldId}-grade`} className="select-field" value={grade} onChange={event => setGrade(Number(event.target.value))}>{![1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 4, 5].includes(subject.grade) && <option value={subject.grade}>{subject.grade.toFixed(2)}</option>}{[1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 4, 5].map(value => <option key={value} value={value}>{value.toFixed(2)}</option>)}</select></div>
       </div>
       <div className="mt-6 flex justify-end gap-3"><button type="button" className="btn-secondary btn-sm" onClick={() => dialog.current?.close()}>Cancel</button><button type="submit" className="btn-primary btn-sm">Save changes</button></div>

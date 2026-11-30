@@ -37,7 +37,8 @@ export function parseResult(output: string, mode: "grade" | "gwa"): {
         throw new Error("C++ engine returned an invalid response.");
     const value = Number(match[1]);
     const labels = mode === "grade" ? ["Passed", "Conditional", "Failed"] : ["Summa Cum Laude", "Magna Cum Laude", "Cum Laude", "No Latin Honors"];
-    if (value < 1 || value > 5 || !labels.includes(match[2]))
+    const noCreditGwa = mode === "gwa" && value === 0 && match[2] === "No Latin Honors";
+    if (!noCreditGwa && (value < 1 || value > 5 || !labels.includes(match[2])))
         throw new Error("C++ engine returned an invalid result.");
     return { value, label: match[2] };
 }

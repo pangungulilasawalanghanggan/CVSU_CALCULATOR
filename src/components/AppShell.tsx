@@ -98,7 +98,7 @@ export default function AppShell({ user, children }: {
             if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)
                 accountSheet.current?.close();
         }} className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%_-_2rem)] max-w-md overflow-y-auto rounded-2xl border border-mint-100 bg-white p-6 text-ink shadow-2xl backdrop:bg-black/40">
-      <button type="button" aria-label="Close profile" onClick={() => accountSheet.current?.close()} className="absolute right-4 top-4 rounded-lg p-2 text-ink-soft hover:bg-mint-50 focus-visible:ring-2 focus-visible:ring-forest-700">
+      <button type="button" aria-label="Close profile" onClick={() => accountSheet.current?.close()} className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-lg text-ink-soft hover:bg-mint-50 focus-visible:ring-2 focus-visible:ring-forest-700">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 6 12 12M18 6 6 18"/></svg>
       </button>
       <h2 id="account-sheet-title" className="text-lg font-bold text-forest-900">Account</h2>

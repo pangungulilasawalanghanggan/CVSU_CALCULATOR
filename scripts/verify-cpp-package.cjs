@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
-const build = process.env.CVSU_AUDIT_BUILD === '1' ? '.next-audit-build' : '.next';
+const build = '.next';
 const binary = path.join(root, 'build', process.platform === 'win32' ? 'grading.exe' : 'grading');
 for (const [args, expected] of [[['grade', '87.5'], '1.75 Passed'], [['gwa', '1.5', '3', '2', '3', '1.25', '2'], '1.62 Cum Laude']]) {
     const result = spawnSync(binary, args, { encoding: 'utf8', windowsHide: true, timeout: 5000 });

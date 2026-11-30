@@ -14,7 +14,7 @@ Google setup requires the owner/admin's authorization. During the initial audit 
 
 ### Current local setup and first Google client
 
-A private `.env.local` is configured for the running app preview with `APP_URL=http://127.0.0.1:3000`, a randomly generated session-signing secret, and the owner-approved Google client credentials. Real CvSU sign-in and authenticated C++ calculations were verified. This file is ignored by Git and excluded from audit hash manifests. Do not share it or replace its session secret while people are signed in. The instructions below also apply when creating a separate deployment client.
+A private `.env.local` is configured for the running app preview with `APP_URL=http://127.0.0.1:3000`, a randomly generated session-signing secret, and the owner-approved Google client credentials. Real CvSU sign-in and authenticated C++ calculations were verified. This file is ignored by Git. Do not share it or replace its session secret while people are signed in. The instructions below also apply when creating a separate deployment client.
 
 In Google Cloud Console, create/select the project, open Google Auth Platform, complete Branding/contact details, and choose the audience appropriate to your project. For a project outside CvSU's managed organization, use External; a domain-restricted Internal audience requires the corresponding Workspace organization. Under Clients → Create client select Web application and add the authorized redirect URI exactly:
 
@@ -30,7 +30,7 @@ The selected tool is stored in the signed ten-minute OAuth flow. Only `/grade`, 
 
 Signed-in users enter the calculator workspace; the homepage redirects them to `/grade`. The public Home/Features/About Us navbar and footer are absent inside tools. Desktop widths of 1280px and above use a sidebar. Smaller widths use four fixed bottom tabs: Calculator, GWA, Grading, and Profile. Profile opens a centered modal with the Google account picture, name, email, and logout. The modal supports Escape and restores focus to its trigger. Layouts reserve space for mobile tabs and device safe areas.
 
-The original score-entry and subject workflows are preserved. Container queries use available content width for side-by-side cards. Subject Type/Result cards match heights when paired; guide cards match heights within each grid row. Sample weights use aligned table columns and row separators. Short screens and long subject/item lists retain vertical scrolling so all controls remain accessible; no content is clipped to force a viewport fit.
+The original score-entry and subject workflows are preserved. Container queries use available content width for side-by-side cards. Subject Type and Grade Result appear side by side when space allows; guide cards match heights within each grid row. Sample weights use aligned table columns and row separators. Short screens and long subject/item lists retain vertical scrolling so all controls remain accessible; no content is clipped to force a viewport fit.
 
 Reference: [Google web-server OAuth client setup](https://developers.google.com/identity/protocols/oauth2/web-server).
 
@@ -42,13 +42,13 @@ Reference: [Google OpenID Connect](https://developers.google.com/identity/openid
 
 The Node.js route handlers run a C++ subprocess for grade conversion and GWA. Browser code still performs the existing raw-score/component weighting. No calculation algorithm was rewritten in TypeScript.
 
-`npm run build:cpp` checks for g++, compiles the unchanged `src/lib/grading.cpp` to `build/grading.exe` on Windows or `build/grading` on Linux. The helper never overwrites the supplied `bin/grading.exe`; failed compiles leave the current engine intact. Previous successful build outputs are retained under `build/backups/` when replaced. `node scripts/build-cpp.cjs --check` checks compiler availability without compiling. The obsolete `.bat`/`.sh` scripts were removed; all maintained instructions use the platform-aware npm build helper. Their originals remain in the audit backup.
+`npm run build:cpp` checks for g++, compiles the unchanged `src/lib/grading.cpp` to `build/grading.exe` on Windows or `build/grading` on Linux. The helper never overwrites the supplied `bin/grading.exe`; failed compiles leave the current engine intact. Previous successful build outputs are retained under `build/backups/` when replaced. `node scripts/build-cpp.cjs --check` checks compiler availability without compiling. The obsolete `.bat`/`.sh` scripts were removed; all maintained instructions use the platform-aware npm build helper.
 
 Vercel preparation:
 
-1. The approved security upgrade is now applied: Next.js 15.5.29, asynchronous cookies/page search parameters, and top-level outputFileTracingIncludes. PostCSS is pinned and overridden to 8.5.33. Recheck vendor advisories and npm audit before each public release. See Reports/System_Audit/PRODUCTION_READINESS_2026-11-18.md.
+1. The approved security upgrade is now applied: Next.js 15.5.29, asynchronous cookies/page search parameters, and top-level outputFileTracingIncludes. PostCSS is pinned and overridden to 8.5.33. Recheck vendor advisories and npm audit before each public release.
 2. Set the Vercel project root to `cvsu-grade-calculator` (the inner app folder), framework to Next.js, and Build Command to `npm run build:vercel`.
-3. The included `vercel.json` sets this build command automatically; `.vercelignore` excludes private local credentials, the portable compiler, caches, audit backups, tests and Windows binaries from uploads. The Linux build environment must provide g++ with static-linking support. The build must produce an executable compatible with the deployed function architecture/runtime. If g++ or static libraries are unavailable, use an approved Linux build artifact/CI process; do not install toolchains silently. This prerequisite has not been verified on Vercel.
+3. The included `vercel.json` sets this build command automatically; `.vercelignore` excludes private local credentials, the portable compiler, caches, tests and Windows binaries from uploads. The Linux build environment must provide g++ with static-linking support. The build must produce an executable compatible with the deployed function architecture/runtime. If g++ or static libraries are unavailable, use an approved Linux build artifact/CI process; do not install toolchains silently. This prerequisite has not been verified on Vercel.
 4. File tracing in `next.config.mjs` explicitly includes the C++ engine in both calculation functions. Use the **Node.js runtime**. Windows `.exe` and Edge/static-only hosting cannot run this engine. The resolver deliberately ignores `.exe` files on Linux.
 5. Set production `APP_URL=https://your-project.vercel.app`, OAuth credentials, a fresh `AUTH_SECRET`, and allowed domains as private environment variables. Add `https://your-project.vercel.app/api/auth/callback` to Google's authorized redirect URIs. Each preview/custom origin needs its own matching configuration; request headers never determine a trusted callback origin.
 6. Verify real CvSU sign-in, rejection of non-CvSU accounts, direct URL/API protection, both C++ calculations, binary permissions/bundling, sign-out, session expiration, and host restart behavior. Hosting has not been deployed or certified here.
@@ -59,7 +59,7 @@ Vercel references: [Node.js functions](https://vercel.com/docs/functions/runtime
 
 GWA subjects remain under the existing browser-local `cvsu-gwa-subjects` key. They are not synchronized to Google, partitioned by Google account, or erased on logout. Use a private browser profile on shared devices. Invalid or inaccessible storage pauses saving rather than replacing the old content. Export/repair the old value using browser developer tools before restoring automatic saving by reloading. Never clear localStorage without keeping a copy of grades.
 
-`src/components/TeamProfiles.tsx` contains five placeholder students: Team Leader on the first row, Developer/UI-UX Designer on row two, Documenter/Tester on row three. Replace placeholder names and, when approved, the per-member image paths. Current default/alternate images are new SVG placeholders under `public/team/`. The circular image swaps on hover and keyboard focus, and transitions respect reduced-motion preferences.
+`src/components/TeamProfiles.tsx` contains five placeholder students: Team Leader on the first row, Developer/UI-UX Designer on row two, Documenter/Tester on row three. Replace placeholder names and, when approved, the per-member image paths. The team leader's two photos are under `public/team/`. Other roles display an inline placeholder. The circular image swaps on hover and keyboard focus, and transitions respect reduced-motion preferences.
 
 ## Checks
 
@@ -71,30 +71,20 @@ npm run typecheck
 npm run health
 ```
 
-The health check reads project assets and prints a report; it does not modify or delete them, generate media, or contact Google. Tests use temporary fixtures and synthetic identities. It returns exit code 1 when known issues remain. Original-file backups and SHA-256 manifests are under `Reports/System_Audit/`.
+The health check reads project assets and prints a report; it does not modify or delete them, generate media, or contact Google. Tests use temporary fixtures and synthetic identities. It returns exit code 1 when known issues remain.
 
-The source-integrity snapshot intentionally detects edited files. Review intentional edits before updating their SHA-256 entries; never bypass a changed protected-asset alert. No automatic baseline reset is provided.
-
-To verify production compilation separately from a running preview on Windows:
-
-```powershell
-$env:CVSU_AUDIT_BUILD='1'
-npm run build
-Remove-Item Env:CVSU_AUDIT_BUILD
-```
-
-This uses `.next-audit-build`, leaving the preview's `.next` output separate. Google fonts used by the existing layout may require network access at build time.
+Stop the dev server before running `npm run build` locally. Both commands use the `.next` directory. Google Fonts may require network access at build time.
 
 The mobile account tab is now Profile and uses the signed-in Google account picture. A session created before picture support can use Profile > Refresh Google profile. Google may provide a default letter avatar when the account has no custom photo. A missing or unavailable image falls back to initials.
 
 
 ## Current verification (2026-11-06)
 
-The C++ table was updated with owner authorization to follow the current guide. A previously downloaded WinLibs archive from the official vendor was extracted into the ignored `tools/mingw32/` directory after compiler approval; no global PATH changes were made. The build helper detects it automatically. The new engine is `build/grading.exe`; original source/binary copies remain preserved in the audit backup. The obsolete `src/lib/grading.ts` calculation module was deleted. Guide rows are shared as display data in `src/lib/transmutation.json`, and boundary tests call C++ directly.
+The C++ table was updated with owner authorization to follow the current guide. A previously downloaded WinLibs archive from the official vendor was extracted into the ignored `tools/mingw32/` directory after compiler approval; no global PATH changes were made. The build helper detects it automatically. The new engine is `build/grading.exe`. The obsolete `src/lib/grading.ts` calculation module was deleted. Guide rows are shared as display data in `src/lib/transmutation.json`, and boundary tests call C++ directly.
 
-The optimized Next.js build and all 26 tests passed locally. Both API build traces include the newly compiled engine. This verifies the Windows application, not a Linux deployment. The framework security upgrade was completed on 2026-11-18; see the current production review for remaining deployment prerequisites. Production `APP_URL`, OAuth callback and a fresh production signing secret must be configured for the actual HTTPS domain.
+The optimized Next.js build and all 26 tests passed locally. Both API build traces include the newly compiled engine. This verifies the Windows application, not a Linux deployment. The framework security upgrade was completed on 2026-11-18. Production `APP_URL`, OAuth callback and a fresh production signing secret must be configured for the actual HTTPS domain.
 
-Compact GWA screens retain the Multiple Subjects label and description. At least 480px wide and 760px tall, Add Subject appears inline; smaller views use its dialog. Only the bounded subject list scrolls in this compact dashboard. Public feature cards have equal-height grid rows, with the third card spanning a medium-width row. Workspace page titles, category labels and descriptions share typography rules.
+Compact GWA screens retain the Multiple Subjects label and description. At least 480px wide and 760px tall, Add Subject appears inline; smaller views use its dialog. The subject list has its own scrollbar, and the page can scroll on short screens. Public feature cards have equal-height grid rows, with the third card spanning a medium-width row. Workspace page titles, category labels and descriptions share typography rules.
 
 ## Production review — 2026-11-18
 

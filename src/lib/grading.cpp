@@ -70,8 +70,11 @@ double computeGWA(const vector<Subject>& subjects) {
     return totalWeighted / totalUnits;
 }
 
-string getLatinHonors(double gwa) {
-    if (gwa == 0.0)  return "None";
+string getLatinHonors(double gwa, const vector<Subject>& subjects) {
+    if (gwa == 0.0) return "No Latin Honors";
+    for (const Subject& subject : subjects) {
+        if (subject.grade >= 2.50) return "No Latin Honors";
+    }
     if (gwa <= 1.20) return "Summa Cum Laude";
     if (gwa <= 1.45) return "Magna Cum Laude";
     if (gwa <= 1.75) return "Cum Laude";
@@ -101,7 +104,7 @@ int main(int argc, char* argv[]) {
             i = i + 2;
         }
         double gwa = computeGWA(subjects);
-        string honors = getLatinHonors(gwa);
+        string honors = getLatinHonors(gwa, subjects);
         cout << gwa << " " << honors << "\n";
         return 0;
     }
@@ -132,7 +135,7 @@ int main(int argc, char* argv[]) {
 
     double gwa = computeGWA(subjects);
     cout << "\n  GWA = " << gwa << "\n";
-    cout << "  Latin Honors: " << getLatinHonors(gwa) << "\n";
+    cout << "  Latin Honors: " << getLatinHonors(gwa, subjects) << "\n";
     cout << "\n========================================\n";
     return 0;
 }

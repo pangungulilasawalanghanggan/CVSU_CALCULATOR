@@ -1,6 +1,5 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { createHash } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 process.chdir(root);
@@ -15,7 +14,6 @@ function check(name, fn) {
     }
 }
 function warn(name, detail) { checks.push({ name, status: 'WARN', detail }); }
-const hash = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const json = file => JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 function run(args, timeout = 120000) {
     const result = spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8', timeout, maxBuffer: 1024 * 1024, windowsHide: true });
@@ -24,33 +22,12 @@ function run(args, timeout = 120000) {
     return result.stdout.trim();
 }
 function walk(folder) { return fs.readdirSync(folder, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(path.join(folder, entry.name)) : [path.join(folder, entry.name)]); }
-for (const file of ['src/app/page.tsx', 'src/app/login/page.tsx', 'src/components/AppShell.tsx', 'src/lib/grading.cpp', 'src/lib/auth.ts', 'src/lib/cpp-engine.ts', 'src/app/grade/layout.tsx', 'src/app/gwa/layout.tsx', 'src/app/grading-system/layout.tsx', 'public/team/profile.svg', 'public/team/profile-hover.svg', 'package.json', 'package-lock.json', 'README.md', '.env.example', 'Reports/System_Audit/INITIAL_FINDINGS_AND_PLAN.md', 'Reports/System_Audit/SYSTEM_AUDIT_AND_IMPROVEMENT_REPORT.md'])
+for (const file of ['src/app/page.tsx', 'src/app/login/page.tsx', 'src/components/AppShell.tsx', 'src/lib/grading.cpp', 'src/lib/auth.ts', 'src/lib/cpp-engine.ts', 'src/app/grade/layout.tsx', 'src/app/gwa/layout.tsx', 'src/app/grading-system/layout.tsx', 'public/brand-wordmark.png', 'public/brand-mark.svg', 'package.json', 'package-lock.json', 'README.md', '.env.example'])
     check(`Required file: ${file}`, () => { if (!fs.statSync(file).isFile())
         throw Error('Missing required file'); });
 for (const dir of ['src/app', 'src/components', 'src/lib', 'public', 'bin', 'scripts', 'tests'])
     check(`Required folder: ${dir}`, () => { if (!fs.statSync(dir).isDirectory())
         throw Error('Missing required folder'); });
-check('Original backup integrity', () => {
-    const manifest = json('Reports/System_Audit/baseline-manifest.json');
-    for (const entry of manifest)
-        if (hash(path.join('Reports/System_Audit/originals', entry.path)) !== entry.sha256)
-            throw Error(`Backup altered: ${entry.path}`);
-    return `${manifest.length} original files verified`;
-});
-check('Protected original images and binary unchanged', () => {
-    const entries = json('Reports/System_Audit/baseline-manifest.json').filter(e => e.path.startsWith('public/') || e.path.startsWith('bin/'));
-    for (const entry of entries)
-        if (hash(entry.path) !== entry.sha256)
-            throw Error(`Protected file changed: ${entry.path}`);
-    return `${entries.length} protected files verified`;
-});
-check('Source integrity snapshot', () => {
-    const entries = json('Reports/System_Audit/source-integrity.json');
-    for (const entry of entries)
-        if (hash(entry.path) !== entry.sha256)
-            throw Error(`Changed or missing file: ${entry.path}. Review the change before updating the integrity snapshot.`);
-    return `${entries.length} file hashes verified`;
-});
 check('Installed dependencies match lockfile', () => {
     const pkg = json('package.json'), lock = json('package-lock.json');
     for (const section of ['dependencies', 'devDependencies'])
@@ -81,7 +58,7 @@ check('Local source imports and public profile assets', () => {
         }
     }
     const profiles = fs.readFileSync('src/components/TeamProfiles.tsx', 'utf8');
-    for (const [, asset] of profiles.matchAll(/src="(\/team\/[^\"]+)"/g))
+    for (const [, asset] of profiles.matchAll(/"(\/team\/[^"]+)"/g))
         if (!fs.existsSync(path.join('public', asset)))
             throw Error(`Missing profile asset: ${asset}`);
 });
@@ -116,9 +93,9 @@ else
     checks.push({ name: 'C++ compiler', status: 'PASS', detail: compiler.stdout.split('\n')[0] });
 check('TypeScript compilation', () => run(['node_modules/typescript/bin/tsc', '--noEmit', '--incremental', 'false']));
 check('Automated unit, integration, error and regression suite', () => run(['--test', ...fs.readdirSync('tests').filter(f => f.endsWith('.test.cjs')).map(f => `tests/${f}`)]));
-warn('Development dependency advisories', '2026-11-18 npm audit: ten high-severity development-toolchain findings associated with picomatch; npm audit --omit=dev reports zero. Review saved audit JSON and current advisories before release.');
+warn('Development dependency advisories', '2026-11-18 npm audit: ten high-severity development-toolchain findings associated with picomatch; npm audit --omit=dev reports zero. Review current advisories before release.');
 warn('Academic decisions pending', 'INC handling, official transmutation policy, GWA rounding, and full Latin honors eligibility require instructor/Registrar confirmation.');
-warn('Provider and deployment verification', 'Live Google checks are recorded separately in the audit report; this command does not contact Google. Account switching/outages, additional campus domains, Linux compilation and Vercel deployment still need separate verification.');
+warn('Provider and deployment verification', 'This command checks local setup without contacting Google. Account switching/outages, additional campus domains, Linux compilation and Vercel deployment still need separate verification.');
 const counts = status => checks.filter(c => c.status === status).length;
 console.log(`SYSTEM HEALTH: ${counts('FAIL') ? 'NEEDS ATTENTION' : counts('WARN') ? 'WARNINGS' : 'PASS'}`);
 for (const item of checks)

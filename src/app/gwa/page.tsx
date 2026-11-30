@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { isSavedSubjects, isSubject, MAX_SUBJECTS } from "../../lib/validation";
+import { isSubject, isUnitsInput, MAX_SUBJECTS } from "../../lib/validation";
+import { GWA_STORAGE_KEY, readSavedSubjects } from "../../lib/gwa-storage";
 import { SubjectActions, SubjectEditor } from "../../components/SubjectActions";
 import MobileGWAView from "../../components/MobileGWAView";
 interface Subject {
@@ -11,18 +12,17 @@ interface Subject {
 function formatGrade(g: number) {
     return g.toFixed(2);
 }
-const STORAGE_KEY = "cvsu-gwa-subjects";
 export default function GWACalculatorPage() {
     const [subjects, setSubjects] = useState<Subject[]>([]);
+    const subjectsFromStorage = useRef<Subject[] | null>(null);
     const [name, setName] = useState("");
-    const [units, setUnits] = useState(3);
+    const [units, setUnits] = useState("3");
     const [grade, setGrade] = useState(1.75);
     const [loaded, setLoaded] = useState(false);
     const [storageError, setStorageError] = useState("");
     const [canSave, setCanSave] = useState(false);
     const [formError, setFormError] = useState("");
     const [notice, setNotice] = useState("");
-    const [compact, setCompact] = useState(false);
     const [mobileAddOpen, setMobileAddOpen] = useState(false);
     const [editing, setEditing] = useState<{
         index: number;
@@ -43,14 +43,6 @@ export default function GWACalculatorPage() {
         subjectScrollIdleTimer.current = setTimeout(() => setSubjectScrollIdle(true), 2600);
     }
     useEffect(() => {
-        const media = window.matchMedia("(max-width: 899px), (max-width: 1279px) and (max-height: 819px), (max-height: 699px)");
-        const update = () => { setCompact(media.matches); if (!media.matches)
-            setMobileAddOpen(false); };
-        update();
-        media.addEventListener("change", update);
-        return () => media.removeEventListener("change", update);
-    }, []);
-    useEffect(() => {
         const list = subjectList.current;
         if (!list) {
             setListOverflows(false);
@@ -63,28 +55,35 @@ export default function GWACalculatorPage() {
             observer.observe(list.firstElementChild);
         measure();
         return () => observer.disconnect();
-    }, [subjects, compact]);
+    }, [subjects]);
     useEffect(() => {
-        try {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) {
-                const parsed: unknown = JSON.parse(saved);
-                if (!isSavedSubjects(parsed))
-                    throw new Error("Invalid saved subjects");
-                setSubjects(parsed);
+        const loadSubjects = () => {
+            try {
+                const saved = readSavedSubjects();
+                subjectsFromStorage.current = saved;
+                setSubjects(saved);
+                setCanSave(true);
+                setStorageError("");
             }
-            setCanSave(true);
-        }
-        catch {
-            setStorageError("Saved subjects could not be loaded. Existing saved data has been preserved and automatic saving is paused. Export or repair this browser's saved data before continuing.");
-        }
-        setLoaded(true);
+            catch {
+                setCanSave(false);
+                setStorageError("Saved subjects could not be loaded. Existing saved data has been preserved and automatic saving is paused. Export or repair this browser's saved data before continuing.");
+            }
+            setLoaded(true);
+        };
+        const onStorage = (event: StorageEvent) => {
+            if (event.storageArea === localStorage && (event.key === GWA_STORAGE_KEY || event.key === null))
+                loadSubjects();
+        };
+        loadSubjects();
+        window.addEventListener("storage", onStorage);
+        return () => window.removeEventListener("storage", onStorage);
     }, []);
     useEffect(() => {
-        if (!loaded || !canSave)
+        if (!loaded || !canSave || subjects === subjectsFromStorage.current)
             return;
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
+            localStorage.setItem(GWA_STORAGE_KEY, JSON.stringify(subjects));
         }
         catch {
             setCanSave(false);
@@ -155,8 +154,8 @@ export default function GWACalculatorPage() {
             setFormError("Enter a subject name first.");
             return;
         }
-        if (!isSubject({ grade, units })) {
-            setFormError("Choose a valid grade and enter units greater than zero.");
+        if (!isUnitsInput(units) || !isSubject({ grade, units: Number(units) })) {
+            setFormError("Choose a valid grade and enter units from 0 to 6.");
             return;
         }
         if (subjects.length >= MAX_SUBJECTS) {
@@ -174,7 +173,7 @@ export default function GWACalculatorPage() {
             },
         ]);
         setName("");
-        setUnits(3);
+        setUnits("3");
         setGrade(1.75);
         setMobileAddOpen(false);
     }
@@ -188,44 +187,31 @@ export default function GWACalculatorPage() {
             setNotice("");
         }
     }
-    const subjectForm = (<div className="card p-6 mb-6 gwa-form">
+    const subjectForm = (prefix: string) => (<div className="card p-6 mb-6 gwa-form">
           <h2 className="text-lg font-bold text-forest-900 mb-4">Add a Subject</h2>
           {formError && <p role="alert" className="mb-3 text-sm text-red-700">{formError}</p>}
-          {notice && <p role="status" className="mb-3 text-sm text-forest-800">{notice}</p>}
           <div className="grid sm:grid-cols-3 gap-4">
             <div className="sm:col-span-3">
-              <label htmlFor="subject-name" className="block text-sm font-medium text-ink mb-1.5">
+              <label htmlFor={prefix + "subject-name"} className="block text-sm font-medium text-ink mb-1.5">
                 Subject name
               </label>
-              <input id="subject-name" type="text" value={name} onChange={(e) => setName(e.target.value)} className="input-field" placeholder="DCIT 26 - Application Development and Emerging Technologies" onKeyDown={(e) => e.key === "Enter" && addSubject()}/>
+              <input id={prefix + "subject-name"} type="text" value={name} onChange={(e) => setName(e.target.value)} className="input-field" placeholder="DCIT 26 - Application Development and Emerging Technologies" onKeyDown={(e) => e.key === "Enter" && addSubject()}/>
             </div>
             <div>
-              <label htmlFor="subject-units" className="block text-sm font-medium text-ink mb-1.5">
+              <label htmlFor={prefix + "subject-units"} className="block text-sm font-medium text-ink mb-1.5">
                 Units
               </label>
-              <input id="subject-units" type="text" inputMode="numeric" value={units === 0 ? "" : String(units)} onChange={(e) => {
-            const v = e.target.value;
-            if (v === "") {
-                setUnits(0);
-                return;
-            }
-            if (/^\d*$/.test(v)) {
-                const n = parseInt(v, 10);
-                if (!isNaN(n))
-                    setUnits(n);
-            }
-        }} onBlur={() => {
-            if (units < 1)
-                setUnits(1);
-            if (units > 6)
-                setUnits(6);
-        }} className="input-field" placeholder="3"/>
+              <input id={prefix + "subject-units"} type="text" inputMode="numeric" value={units} onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === "" || isUnitsInput(value))
+                      setUnits(value);
+              }} className="input-field" placeholder="0–6"/>
             </div>
             <div>
-              <label htmlFor="subject-grade" className="block text-sm font-medium text-ink mb-1.5">
+              <label htmlFor={prefix + "subject-grade"} className="block text-sm font-medium text-ink mb-1.5">
                 Final Grade
               </label>
-              <select id="subject-grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))} className="select-field">
+              <select id={prefix + "subject-grade"} value={grade} onChange={(e) => setGrade(Number(e.target.value))} className="select-field">
                 <option value={1.0}>1.00</option>
                 <option value={1.25}>1.25</option>
                 <option value={1.5}>1.50</option>
@@ -246,18 +232,22 @@ export default function GWACalculatorPage() {
             </div>
           </div>
         </div>);
+    const gwaResult = !pending && !cppError && gwa > 0 && subjects.some(subject => subject.units > 0) ? formatGrade(gwa) : "—";
     const subjectsCard = (<div className="card p-6 mb-6 gwa-subjects">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between gap-2 mb-4">
             <h2 className="text-lg font-bold text-forest-900">
-              Your Subjects ({subjects.length})
+              Your Subjects{loaded ? " (" + subjects.length + ")" : ""}
             </h2>
-            {subjects.length > 0 && (<button type="button" onClick={clearAll} className="text-sm font-semibold text-red-600 hover:underline">
+            {subjects.length > 0 && (<button type="button" onClick={clearAll} className="min-h-11 shrink-0 px-1 text-sm font-semibold text-red-700 hover:underline">
                 Clear all
               </button>)}
           </div>
 
+          <div role="status" className="shrink-0">
+            {notice && <p className="mb-3 rounded-lg border border-mint-200 bg-mint-50 px-3 py-2 text-sm font-semibold text-forest-900">{notice}</p>}
+          </div>
           {subjects.length === 0 ? (<p className="text-sm text-ink-soft py-6 text-center">
-              No subjects yet. Add one above to start computing your GWA.
+              {loaded ? "No subjects yet. Add one to start computing your GWA." : "Loading saved subjects…"}
             </p>) : (<div ref={subjectList} className={`subject-list${subjects.length > 3 ? ` subject-list-scroll${subjectScrollIdle ? " subject-list-idle" : ""}` : ""}`} onScroll={subjects.length > 3 ? handleSubjectListScroll : undefined} role="region" aria-label="Saved subjects" tabIndex={0}>
               <table className="w-full text-sm">
                 <colgroup><col style={{ width: "40%" }}/><col style={{ width: "18%" }}/><col style={{ width: "20%" }}/><col style={{ width: "22%" }}/></colgroup>
@@ -283,7 +273,7 @@ export default function GWACalculatorPage() {
                 </tbody>
               </table>
             </div>)}
-          <p className="subject-scroll-hint text-xs text-ink-soft" aria-hidden={!listOverflows}>{listOverflows ? "Scroll to view more subjects." : ""}</p>
+          {listOverflows && <p className="subject-scroll-hint text-xs text-ink-soft">Scroll to view more subjects.</p>}
         </div>);
     const resultCard = (<div className="card p-7 sm:p-8 border-2 border-mint-100 gwa-result">
           <h2 className="font-bold text-forest-900 mb-4">GWA Result</h2>
@@ -296,7 +286,7 @@ export default function GWACalculatorPage() {
             <div>
               <p className="text-sm text-ink-soft">General Weighted Average</p>
               <p className="text-3xl font-extrabold text-forest-900 mt-1 tracking-tight">
-                {subjects.length === 0 || pending || cppError ? "—" : formatGrade(gwa)}
+                {gwaResult}
               </p>
             </div>
             {subjects.length > 0 && !pending && !cppError && (<div>
@@ -335,8 +325,8 @@ export default function GWACalculatorPage() {
             </li>
           </ul>
           <p className="mt-3 text-xs text-ink-soft">
-            Note: Official Latin honors also require no grade lower than 2.50 (or similar)
-            and a minimum number of units. Always verify with the Registrar.
+            Any subject grade of 2.50 or worse rules out Latin honors, including grades in subjects worth 0 units.
+            Confirm official eligibility with the Registrar.
           </p>
         </div>);
     const editor = editing && <SubjectEditor subject={editing.subject} onCancel={() => setEditing(null)} onSave={updated => {
@@ -344,32 +334,23 @@ export default function GWACalculatorPage() {
             setNotice("Subject updated.");
             setEditing(null);
         }}/>;
-    if (compact)
-        return <><MobileGWAView result={subjects.length === 0 || pending || cppError ? "—" : formatGrade(gwa)} honors={subjects.length && !cppError ? honors : ""} pending={pending} error={cppError} expired={authExpired} storageError={storageError} onRetry={() => setRetry(value => value + 1)} addOpen={mobileAddOpen} onAdd={() => setMobileAddOpen(true)} onCloseAdd={() => setMobileAddOpen(false)} subjectForm={subjectForm} subjectsCard={subjectsCard} honorsCard={honorsCard}/>{editor}</>;
-    return (<div className="hero-wash min-h-[calc(100vh-72px)]">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 py-10 lg:py-14 gwa-content">
-        
-        <div className="mb-8 gwa-heading workspace-heading">
-          <p className="section-label mb-2">Multiple Subjects</p>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-forest-900 tracking-tight">
-            GWA Calculator
-          </h1>
-          
-        </div>
-
-        
-        {storageError && <p role="alert" className="mb-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 gwa-storage">{storageError}</p>}
-        {subjectForm}
-
-        
-        {subjectsCard}
-
-        
-        {resultCard}
-
-        
-        {honorsCard}
-        {editor}
-      </div>
-    </div>);
+    return <>
+      <MobileGWAView
+        result={gwaResult}
+        honors={subjects.length && !cppError ? honors : ""}
+        pending={pending}
+        error={cppError}
+        expired={authExpired}
+        storageError={storageError}
+        onRetry={() => setRetry(value => value + 1)}
+        addOpen={mobileAddOpen}
+        onAdd={() => setMobileAddOpen(true)}
+        onCloseAdd={() => setMobileAddOpen(false)}
+        subjectForm={subjectForm}
+        subjectsCard={subjectsCard}
+        resultCard={resultCard}
+        honorsCard={honorsCard}
+      />
+      {editor}
+    </>;
 }
