@@ -10,11 +10,11 @@ export default function HomePage() {
         redirect("/grade");
     return (<>
       
-      <section className="hero-wash">
+      <section className="hero-wash home-hero">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-16 lg:py-24 grid gap-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)] lg:items-center">
-          <div className="max-w-3xl">
+          <div className="min-w-0 max-w-3xl">
             <p className="section-label mb-4">Cavite State University</p>
-            <h1 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-forest-900 tracking-tight leading-[1.15]">
+            <h1 className="break-words text-[clamp(1.75rem,10vw,2.25rem)] sm:text-5xl lg:text-[3.25rem] font-extrabold text-forest-900 tracking-tight leading-[1.15]">
               Grade & GWA Calculator
             </h1>
             <p className="mt-5 text-lg text-ink-soft max-w-2xl leading-relaxed">
@@ -31,15 +31,15 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-          <aside aria-label="Example CvSU grade conversion" className="card p-6 sm:p-8">
-            <div className="flex items-center justify-between gap-4">
+          <aside aria-label="Example CvSU grade conversion" className="card min-w-0 p-4 min-[360px]:p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h2 className="text-lg font-bold text-forest-900">From percentage to grade</h2>
               <span className="shrink-0 rounded-full bg-mint-50 px-3 py-1 text-xs font-semibold text-forest-800">Example</span>
             </div>
-            <div className="mt-7 grid grid-cols-[max-content_auto_minmax(0,1fr)] items-center gap-4">
+            <div className="mt-7 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 min-[360px]:grid-cols-[max-content_auto_minmax(0,1fr)] min-[360px]:gap-4">
               <div className="min-w-0">
                 <p className="text-sm text-ink-soft">Percentage range</p>
-                <p className="mt-2 whitespace-nowrap text-xl font-extrabold tracking-tight text-forest-900">{FEATURED_GRADE_ROW?.range ?? "—"}%</p>
+                <p className="mt-2 text-lg font-extrabold tracking-tight text-forest-900 min-[360px]:whitespace-nowrap min-[360px]:text-xl">{FEATURED_GRADE_ROW?.range ?? "—"}%</p>
               </div>
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-forest-700">
                 <path d="M5 12h14m-6-6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />

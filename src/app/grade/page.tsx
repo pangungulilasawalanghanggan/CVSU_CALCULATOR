@@ -1,5 +1,8 @@
 "use client";
-import { useState, useMemo, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import Link from "next/link";
+import { useState, useMemo, useEffect, useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { GWA_STORAGE_KEY, readSavedSubjects } from "../../lib/gwa-storage";
+import { isSubject, isUnitsInput, MAX_SUBJECTS } from "../../lib/validation";
 const LECTURE_DEFAULTS = {
     midterm: 20,
     finalExam: 20,
@@ -208,21 +211,21 @@ function MultiItemSection({ title, itemLabel, items, setItems, weight, setWeight
       </div>
 
       <div className="hidden sm:grid grid-cols-12 gap-2 text-xs font-bold uppercase tracking-wider text-ink-soft px-1">
-        <div className="col-span-3">Item</div>
+        <div className="col-span-2">Item</div>
         <div className="col-span-3 text-center">Score</div>
         <div className="col-span-1"></div>
         <div className="col-span-3 text-center">Out of</div>
-        <div className="col-span-2 text-right">%</div>
+        <div className="col-span-3 text-right">%</div>
       </div>
 
       <div className={`grade-multi-items ${hasScrollableList ? `grade-multi-items-scroll${scrollIdle ? " grade-multi-items-idle" : ""}` : ""}`} onScroll={hasScrollableList ? handleItemsScroll : undefined} role={hasScrollableList ? "region" : undefined} aria-label={hasScrollableList ? `${title} items` : undefined} tabIndex={hasScrollableList ? 0 : undefined}>
       {items.map((item, index) => {
             const itemPct = pct(item.score, item.outOf);
             return (<div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-mint-50/40 rounded-lg px-2 py-2">
-            <div className="col-span-12 sm:col-span-3 text-sm font-medium text-ink">
+            <div className="col-span-6 sm:col-span-2 min-w-0 text-sm font-medium text-ink">
               {itemLabel} {index + 1}
             </div>
-            <div className="col-span-4 sm:col-span-3">
+            <div className="order-2 col-span-5 sm:order-none sm:col-span-3">
               <NumberInput value={item.score} onChange={(n) => {
                     if (n > item.outOf)
                         n = item.outOf;
@@ -231,8 +234,8 @@ function MultiItemSection({ title, itemLabel, items, setItems, weight, setWeight
                     updateItem(item.id, "score", n);
                 }} min={0} max={item.outOf} className="input-field text-center py-2" placeholder="Score" ariaLabel={`${itemLabel} ${index + 1} score`}/>
             </div>
-            <div className="col-span-1 flex justify-center text-ink-soft">/</div>
-            <div className="col-span-4 sm:col-span-3">
+            <div className="order-2 col-span-2 flex justify-center text-ink-soft sm:order-none sm:col-span-1">/</div>
+            <div className="order-2 col-span-5 sm:order-none sm:col-span-3">
               <NumberInput value={item.outOf} onChange={(n) => {
                     if (n < 1)
                         n = 1;
@@ -243,11 +246,11 @@ function MultiItemSection({ title, itemLabel, items, setItems, weight, setWeight
                         updateItem(item.id, "score", n);
                 }} min={1} max={250} className="input-field text-center py-2" placeholder="Out of" ariaLabel={`${itemLabel} ${index + 1} maximum score`}/>
             </div>
-            <div className="col-span-3 sm:col-span-2 flex items-center justify-end gap-2">
-              <span className="text-sm font-semibold text-forest-700">
+            <div className="col-span-6 flex items-center justify-end gap-2 sm:col-span-3">
+              <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-forest-700">
                 {itemPct.toFixed(1)}%
               </span>
-              {items.length > 1 && (<button type="button" onClick={() => removeItem(item.id)} className="text-red-500 hover:text-red-700 text-xs font-bold p-1" title="Remove">
+              {items.length > 1 && (<button type="button" onClick={() => removeItem(item.id)} className="inline-grid h-11 w-11 shrink-0 place-items-center rounded-lg text-sm font-bold text-red-700 hover:bg-red-50 sm:h-8 sm:w-8" aria-label={`Remove ${itemLabel.toLowerCase()} ${index + 1}`} title="Remove">
                   ✕
                 </button>)}
             </div>
@@ -261,6 +264,9 @@ function MultiItemSection({ title, itemLabel, items, setItems, weight, setWeight
     </div>);
 }
 export default function GradeCalculatorPage() {
+    const [subjectName, setSubjectName] = useState("");
+    const [subjectUnits, setSubjectUnits] = useState("3");
+    const [saveFeedback, setSaveFeedback] = useState<{ message: string; saved: boolean } | null>(null);
     const [subjectType, setSubjectType] = useState<SubjectType>("lecture");
     const [lecMidterm, setLecMidterm] = useState(0);
     const [lecMidtermOut, setLecMidtermOut] = useState(100);
@@ -333,6 +339,7 @@ export default function GradeCalculatorPage() {
         return (Math.round(((lecturePercent * lecShare + labPercent * labShare) / 100) * 100) / 100);
     }, [subjectType, lecturePercent, labPercent, lecShare, labShare]);
     const [grade, setGrade] = useState(5.0);
+    const [gradedPercentage, setGradedPercentage] = useState<number | null>(null);
     const [remark, setRemark] = useState("Failed");
     const [cppError, setCppError] = useState("");
     const [pending, setPending] = useState(true);
@@ -362,6 +369,7 @@ export default function GradeCalculatorPage() {
                 }
                 if (!cancelled) {
                     setGrade(Number(data.grade));
+                    setGradedPercentage(finalPercent);
                     setRemark(String(data.remark));
                 }
             }
@@ -381,12 +389,43 @@ export default function GradeCalculatorPage() {
             clearTimeout(timer);
         };
     }, [finalPercent, retry]);
+    const canSaveGrade = !pending && !cppError && gradedPercentage === finalPercent;
+    function saveToGwa(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!canSaveGrade)
+            return;
+
+        const subject = { name: subjectName.trim(), units: Number(subjectUnits), grade };
+        if (!subject.name || !isUnitsInput(subjectUnits) || !isSubject(subject)) {
+            setSaveFeedback({ message: "Enter a subject name and units from 0 to 6.", saved: false });
+            return;
+        }
+
+        try {
+            const subjects = readSavedSubjects();
+            if (subjects.length >= MAX_SUBJECTS) {
+                setSaveFeedback({ message: `You can save up to ${MAX_SUBJECTS} subjects. Remove one in GWA first.`, saved: false });
+                return;
+            }
+            localStorage.setItem(GWA_STORAGE_KEY, JSON.stringify([...subjects, subject]));
+        }
+        catch {
+            setSaveFeedback({ message: "Could not save the subject in this browser. Check your saved subjects in GWA and try again.", saved: false });
+            return;
+        }
+
+        setSaveFeedback({ message: `${subject.name} (${grade.toFixed(2)}) added to GWA.`, saved: true });
+        setSubjectName("");
+    }
     const remarkColor = pending || cppError ? "text-gray-700 bg-gray-100" : remark === "Passed"
         ? "text-forest-800 bg-mint-50"
         : remark === "Conditional"
             ? "text-amber-700 bg-amber-50"
             : "text-red-700 bg-red-50";
     function resetAll() {
+        setSubjectName("");
+        setSubjectUnits("3");
+        setSaveFeedback(null);
         setLecMidterm(0);
         setLecMidtermOut(100);
         setLecFinal(0);
@@ -431,7 +470,7 @@ export default function GradeCalculatorPage() {
             { id: "lecture" as const, label: "Lecture only" },
             { id: "laboratory" as const, label: "Laboratory only" },
             { id: "both" as const, label: "Lecture + Laboratory" },
-        ]).map((opt) => (<button key={opt.id} type="button" onClick={() => setSubjectType(opt.id)} className={`px-5 py-2.5 rounded-full text-sm font-semibold transition ${subjectType === opt.id
+        ]).map((opt) => (<button key={opt.id} type="button" onClick={() => setSubjectType(opt.id)} aria-pressed={subjectType === opt.id} className={`px-5 py-2.5 rounded-full text-sm font-semibold transition ${subjectType === opt.id
                 ? "bg-forest-800 text-white shadow-sm"
                 : "bg-white border border-mint-200 text-forest-800 hover:bg-mint-50"}`}>
                 {opt.label}
@@ -443,7 +482,7 @@ export default function GradeCalculatorPage() {
                 How much does Lecture contribute to the final grade?
               </p>
               <div className="flex flex-wrap items-center gap-3">
-                <input type="range" min={20} max={80} step={5} value={lecShare} onChange={(e) => setLecShare(Number(e.target.value))} className="w-48 accent-forest-800"/>
+                <input type="range" aria-label="Lecture percentage" min={20} max={80} step={5} value={lecShare} onChange={(e) => setLecShare(Number(e.target.value))} className="w-48 max-w-full accent-forest-800"/>
                 <span className="text-sm font-semibold text-forest-800">
                   Lecture {lecShare}% · Lab {labShare}%
                 </span>
@@ -564,6 +603,35 @@ export default function GradeCalculatorPage() {
               &nbsp;·&nbsp; Lab: {labPercent.toFixed(1)}% × {labShare}% ={" "}
               {((labPercent * labShare) / 100).toFixed(2)}
             </div>)}
+
+          <form onSubmit={saveToGwa} className="grid grid-cols-[minmax(0,1fr)_5rem] items-end gap-3 border-t border-mint-100 pt-3">
+            <label className="min-w-0 text-sm font-medium text-ink">
+              Subject name
+              <input className="input-field mt-1" value={subjectName} onChange={(event) => {
+                  setSubjectName(event.target.value);
+                  setSaveFeedback(null);
+              }} placeholder="e.g. DCIT 26" required/>
+            </label>
+            <label className="text-sm font-medium text-ink">
+              Units
+              <input className="input-field mt-1" type="text" inputMode="numeric" value={subjectUnits} onChange={(event) => {
+                  const value = event.target.value;
+                  if (value === "" || isUnitsInput(value)) {
+                      setSubjectUnits(value);
+                      setSaveFeedback(null);
+                  }
+              }} required/>
+            </label>
+            <button type="submit" className="btn-primary col-span-2 justify-self-start disabled:opacity-50" disabled={!canSaveGrade || !subjectName.trim() || !subjectUnits}>
+              Save to GWA
+            </button>
+            {saveFeedback && (
+              <p role={saveFeedback.saved ? "status" : "alert"} className={`col-span-2 break-words rounded-lg px-3 py-2 text-sm ${saveFeedback.saved ? "bg-mint-50 text-forest-900" : "bg-red-50 text-red-700"}`}>
+                {saveFeedback.message}
+                {saveFeedback.saved && <> <Link href="/gwa" className="font-semibold underline">Open GWA</Link></>}
+              </p>
+            )}
+          </form>
 
         </div>
       </div>

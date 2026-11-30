@@ -1,4 +1,3 @@
-import Link from "next/link";
 import TRANSMUTATION from "../../lib/transmutation.json";
 const SAMPLE_WEIGHTS = [
     { name: "Midterm Exam", lecture: "20%", lab: "—" },
@@ -102,6 +101,11 @@ export default function GradingSystemPage() {
             Total units = 3 + 3 + 2 = <strong>8</strong>
             <br />
             GWA = 13.00 ÷ 8 = <strong className="text-forest-800">1.625</strong> (before rounding)
+          </p>
+          <p className="mt-4 rounded-xl bg-mint-50 p-3 text-sm text-forest-900">
+            <strong>Latin honors rule:</strong> Any subject grade of 2.50 or worse results in
+            “No Latin Honors,” even if the GWA meets the cutoff. Subjects worth 0 units do not
+            change the GWA, but their grades still count for Latin honors eligibility.
           </p>
         </section>
 

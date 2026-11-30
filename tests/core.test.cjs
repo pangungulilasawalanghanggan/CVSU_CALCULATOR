@@ -13,8 +13,9 @@ test('percentages reject coercion, non-finite values and out-of-range numbers', 
         assert.equal(isPercentage(value), true);
 });
 test('subject and persisted-record validation prevents render crashes', () => {
-    for (const value of [null, [], {}, { grade: 2, units: 0 }, { grade: 2, units: -3 }, { grade: '2', units: 3 }, { grade: 9, units: 3 }, { grade: 2, units: Infinity }])
+    for (const value of [null, [], {}, { grade: 2, units: -3 }, { grade: '2', units: 3 }, { grade: 9, units: 3 }, { grade: 2, units: Infinity }])
         assert.equal(isSubject(value), false);
+    assert.equal(isSavedSubjects([{ name: 'Math', grade: 2.5, units: 0 }]), true);
     assert.equal(isSavedSubjects([{ name: 'Math', grade: 2, units: 3 }]), true);
     assert.equal(isSavedSubjects([]), true);
     assert.equal(isSavedSubjects([null]), false);

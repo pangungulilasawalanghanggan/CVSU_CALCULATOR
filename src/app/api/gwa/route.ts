@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Invalid JSON request." }, { status: 400 });
     }
     if (!isRecord(body) || !Array.isArray(body.subjects) || body.subjects.length === 0 || body.subjects.length > MAX_SUBJECTS || !body.subjects.every(isSubject))
-        return NextResponse.json({ error: "Provide 1–100 subjects with numeric grades (1–5) and positive finite units." }, { status: 400 });
+        return NextResponse.json({ error: "Provide 1–100 subjects with numeric grades (1–5) and nonnegative finite units." }, { status: 400 });
     const args = ["gwa", ...body.subjects.flatMap(s => [String(s.grade), String(s.units)])];
     try {
         const result = parseResult(await runCpp(findBinary(), args), "gwa");

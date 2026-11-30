@@ -34,21 +34,59 @@ export default function Navbar() {
         setOpen(false);
     }
     useEffect(() => {
-        const onScroll = () => setScrolled(window.scrollY > 8);
+        const onScroll = () => {
+            setScrolled(window.scrollY > 8);
+            if (pathname !== "/")
+                return;
+            const reached = (section: HTMLElement | null) => section &&
+                section.getBoundingClientRect().top <= Number.parseFloat(getComputedStyle(section).scrollMarginTop) + 2;
+            const about = document.getElementById("about");
+            const features = document.getElementById("features");
+            if (reached(about))
+                setActiveHash("#about");
+            else if (reached(features))
+                setActiveHash("#features");
+            else
+                setActiveHash("");
+        };
         onScroll();
         window.addEventListener("scroll", onScroll, { passive: true });
-        return () => window.removeEventListener("scroll", onScroll);
-    }, []);
-    useEffect(() => {
-        document.body.style.overflow = open ? "hidden" : "";
+        window.addEventListener("resize", onScroll);
         return () => {
-            document.body.style.overflow = "";
+            window.removeEventListener("scroll", onScroll);
+            window.removeEventListener("resize", onScroll);
+        };
+    }, [pathname]);
+    useEffect(() => {
+        if (!open)
+            return;
+        const desktop = window.matchMedia("(min-width: 768px)");
+        if (desktop.matches) {
+            setOpen(false);
+            return;
+        }
+        const previous = document.body.style.overflow;
+        const closeOnDesktop = () => {
+            if (desktop.matches)
+                setOpen(false);
+        };
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === "Escape")
+                setOpen(false);
+        };
+        document.body.style.overflow = "hidden";
+        desktop.addEventListener("change", closeOnDesktop);
+        document.addEventListener("keydown", closeOnEscape);
+        return () => {
+            document.body.style.overflow = previous;
+            desktop.removeEventListener("change", closeOnDesktop);
+            document.removeEventListener("keydown", closeOnEscape);
         };
     }, [open]);
     return (<header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled || open
             ? "bg-white/90 backdrop-blur-xl shadow-sm border-b border-mint-100"
             : "bg-transparent"}`}>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 h-[72px] flex items-center justify-between">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 h-[72px] flex items-center justify-between gap-2">
         <Logo />
 
         
@@ -66,7 +104,7 @@ export default function Navbar() {
         <div className="hidden md:block"><AuthStatus /></div>
 
         
-        <button type="button" className="md:hidden p-2 rounded-xl text-forest-800 hover:bg-mint-50" onClick={() => setOpen(!open)} aria-label="Toggle menu" aria-expanded={open} aria-controls="mobile-menu">
+        <button type="button" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-forest-800 hover:bg-mint-50 md:hidden" onClick={() => setOpen(!open)} aria-label="Toggle menu" aria-expanded={open} aria-controls="mobile-menu">
           {open ? (<svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M6 6l12 12M6 18L18 6"/>
             </svg>) : (<svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -76,7 +114,7 @@ export default function Navbar() {
       </div>
 
       
-      {open && (<div id="mobile-menu" className="md:hidden bg-white border-t border-mint-100 px-4 py-4 space-y-1">
+      {open && (<div id="mobile-menu" className="max-h-[calc(100dvh-72px)] overflow-y-auto overscroll-contain md:hidden bg-white border-t border-mint-100 px-4 py-4 space-y-1">
           {LINKS.map((link) => {
                 const active = isActive(link.href);
                 return (<Link key={link.href} href={link.href} onClick={() => selectLink(link.href)} aria-current={active ? (link.href.includes("#") ? "location" : "page") : undefined} className={`block px-4 py-3 rounded-xl text-sm font-semibold ${active ? "bg-mint-50 text-forest-800" : "text-ink-soft"}`}>
