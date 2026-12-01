@@ -35,7 +35,7 @@ export default function RootLayout({ children, }: {
       <body>
         {session ? <AppShell user={{ name: session.name, email: session.email, picture: session.picture }}>{children}</AppShell> : <>
           <Navbar />
-          <main className="min-h-screen pt-[72px]">{children}</main>
+          <main className="min-h-screen pt-[var(--public-header-height)]">{children}</main>
           <Footer />
         </>}
       </body>
