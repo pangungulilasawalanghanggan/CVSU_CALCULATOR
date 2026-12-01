@@ -189,10 +189,10 @@ function MultiItemSection({ title, itemLabel, items, setItems, weight, setWeight
             return;
         setItems(items.filter((item) => item.id !== id));
     }
-    return (<div className="border border-mint-100 rounded-xl p-4 space-y-3">
+    return (<div className="grade-item-group border border-mint-100 rounded-xl p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-forest-900">{title}</h3>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="flex items-center gap-1.5">
             <span className="text-xs text-ink-soft">Weight</span>
             <NumberInput value={weight} onChange={(n) => {
@@ -204,28 +204,30 @@ function MultiItemSection({ title, itemLabel, items, setItems, weight, setWeight
         }} min={0} max={maxWeight} ariaLabel={`${title} weight percentage`} className="input-field w-16 text-center py-1.5 text-sm"/>
             <span className="text-xs text-ink-soft">%</span>
           </div>
-          <span className="text-sm font-semibold text-forest-700 bg-mint-50 px-2.5 py-1 rounded-full">
+          <span className="whitespace-nowrap text-sm font-semibold text-forest-700 bg-mint-50 px-2.5 py-1 rounded-full">
             Avg {avgPct.toFixed(1)}%
           </span>
         </div>
       </div>
 
-      <div className="hidden sm:grid grid-cols-12 gap-2 text-xs font-bold uppercase tracking-wider text-ink-soft px-1">
-        <div className="col-span-2">Item</div>
-        <div className="col-span-3 text-center">Score</div>
-        <div className="col-span-1"></div>
-        <div className="col-span-3 text-center">Out of</div>
-        <div className="col-span-3 text-right">%</div>
+      <div className="grade-items-header px-2 text-xs font-bold uppercase tracking-wider text-ink-soft" aria-hidden="true">
+        <div>Item</div>
+        <div className="text-center">Score</div>
+        <div></div>
+        <div className="text-center">Out of</div>
+        <div className="text-right">%</div>
       </div>
 
       <div className={`grade-multi-items ${hasScrollableList ? `grade-multi-items-scroll${scrollIdle ? " grade-multi-items-idle" : ""}` : ""}`} onScroll={hasScrollableList ? handleItemsScroll : undefined} role={hasScrollableList ? "region" : undefined} aria-label={hasScrollableList ? `${title} items` : undefined} tabIndex={hasScrollableList ? 0 : undefined}>
       {items.map((item, index) => {
             const itemPct = pct(item.score, item.outOf);
-            return (<div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-mint-50/40 rounded-lg px-2 py-2">
-            <div className="col-span-6 sm:col-span-2 min-w-0 text-sm font-medium text-ink">
+            return (<div key={item.id} className="grade-item-row bg-mint-50/40 rounded-lg px-2 py-2">
+            <div className="min-w-0 break-words text-sm font-medium text-ink">
               {itemLabel} {index + 1}
             </div>
-            <div className="order-2 col-span-5 sm:order-none sm:col-span-3">
+            <div className="grade-item-scores">
+            <div className="min-w-0">
+              <span className="grade-item-field-label mb-1 block text-xs text-ink-soft" aria-hidden="true">Score</span>
               <NumberInput value={item.score} onChange={(n) => {
                     if (n > item.outOf)
                         n = item.outOf;
@@ -234,8 +236,9 @@ function MultiItemSection({ title, itemLabel, items, setItems, weight, setWeight
                     updateItem(item.id, "score", n);
                 }} min={0} max={item.outOf} className="input-field text-center py-2" placeholder="Score" ariaLabel={`${itemLabel} ${index + 1} score`}/>
             </div>
-            <div className="order-2 col-span-2 flex justify-center text-ink-soft sm:order-none sm:col-span-1">/</div>
-            <div className="order-2 col-span-5 sm:order-none sm:col-span-3">
+            <div className="grade-item-divider text-center text-ink-soft" aria-hidden="true">/</div>
+            <div className="min-w-0">
+              <span className="grade-item-field-label mb-1 block text-xs text-ink-soft" aria-hidden="true">Out of</span>
               <NumberInput value={item.outOf} onChange={(n) => {
                     if (n < 1)
                         n = 1;
@@ -246,11 +249,12 @@ function MultiItemSection({ title, itemLabel, items, setItems, weight, setWeight
                         updateItem(item.id, "score", n);
                 }} min={1} max={250} className="input-field text-center py-2" placeholder="Out of" ariaLabel={`${itemLabel} ${index + 1} maximum score`}/>
             </div>
-            <div className="col-span-6 flex items-center justify-end gap-2 sm:col-span-3">
+            </div>
+            <div className="grade-item-status flex items-center justify-end gap-1.5">
               <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-forest-700">
                 {itemPct.toFixed(1)}%
               </span>
-              {items.length > 1 && (<button type="button" onClick={() => removeItem(item.id)} className="inline-grid h-11 w-11 shrink-0 place-items-center rounded-lg text-sm font-bold text-red-700 hover:bg-red-50 sm:h-8 sm:w-8" aria-label={`Remove ${itemLabel.toLowerCase()} ${index + 1}`} title="Remove">
+              {items.length > 1 && (<button type="button" onClick={() => removeItem(item.id)} className="inline-grid h-11 w-11 shrink-0 place-items-center rounded-lg text-sm font-bold text-red-700 hover:bg-red-50" aria-label={`Remove ${itemLabel.toLowerCase()} ${index + 1}`} title="Remove">
                   ✕
                 </button>)}
             </div>
@@ -569,7 +573,7 @@ export default function GradeCalculatorPage() {
 
         
         <div className="card p-7 sm:p-8 border-2 border-mint-100 grade-result">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-bold text-forest-900">Grade Result</h2>
             <button type="button" onClick={resetAll} className="btn-secondary btn-sm">Reset all</button>
           </div>
@@ -579,15 +583,15 @@ export default function GradeCalculatorPage() {
             </div>)}
 
           <div className="grade-result-values">
-            <div>
+            <div className="grade-metric">
               <p className="text-sm text-ink-soft">Final Percentage</p>
-              <p className="mt-1 flex min-h-10 items-center text-3xl font-extrabold text-forest-900">
+              <p className="grade-metric-value mt-1 font-extrabold tabular-nums text-forest-900">
                 {finalPercent.toFixed(2)}%
               </p>
             </div>
-            <div>
+            <div className="grade-metric">
               <p className="text-sm text-ink-soft">CvSU Grade</p>
-              <p className="mt-1 flex min-h-10 items-center text-3xl font-extrabold text-forest-900">
+              <p className="grade-metric-value mt-1 font-extrabold tabular-nums text-forest-900">
                 {pending || cppError ? "—" : grade.toFixed(2)}
               </p>
             </div>
